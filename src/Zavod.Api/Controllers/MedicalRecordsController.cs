@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Zavod.Api.Contracts;
@@ -8,17 +9,14 @@ namespace Zavod.Api.Controllers;
 
 [ApiController]
 [Route("api/medical-records")]
+[Authorize(Roles = "Admin,Employee,Volunteer")]
 public class MedicalRecordsController(AppDbContext db) : ControllerBase
 {
     [HttpGet]
     public async Task<ActionResult<PagedResult<MedicalRecordResponse>>> GetAll(
-        [FromQuery] int? animalId,
-        [FromQuery] string? healthStatus,
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20,
-        CancellationToken ct = default)
+        [FromQuery] int? animalId, [FromQuery] string? healthStatus,
+        [FromQuery] DateOnly? from, [FromQuery] DateOnly? to,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
     {
         page = Math.Max(1, page);
         pageSize = Math.Clamp(pageSize, 1, 100);
@@ -27,21 +25,15 @@ public class MedicalRecordsController(AppDbContext db) : ControllerBase
             return BadRequest("Дата 'from' не может быть больше 'to'");
 
         var query = db.MedicalRecords.AsNoTracking().AsQueryable();
-
-        if (animalId.HasValue)
-            query = query.Where(m => m.AnimalId == animalId.Value);
+        if (animalId.HasValue) query = query.Where(m => m.AnimalId == animalId.Value);
         if (!string.IsNullOrWhiteSpace(healthStatus))
             query = query.Where(m => m.HealthStatus == healthStatus.Trim());
-        if (from.HasValue)
-            query = query.Where(m => m.ExamDate >= from.Value);
-        if (to.HasValue)
-            query = query.Where(m => m.ExamDate <= to.Value);
+        if (from.HasValue) query = query.Where(m => m.ExamDate >= from.Value);
+        if (to.HasValue) query = query.Where(m => m.ExamDate <= to.Value);
 
         var total = await query.CountAsync(ct);
-        var items = await query
-            .OrderByDescending(m => m.ExamDate)
-            .Skip((page - 1) * pageSize)
-            .Take(pageSize)
+        var items = await query.OrderByDescending(m => m.ExamDate)
+            .Skip((page - 1) * pageSize).Take(pageSize)
             .Select(m => new MedicalRecordResponse(
                 m.Id, m.ExamDate, m.Diagnosis, m.Treatment,
                 m.Vaccination, m.HealthStatus, m.AnimalId, m.EmployeeId))
@@ -53,8 +45,7 @@ public class MedicalRecordsController(AppDbContext db) : ControllerBase
     [HttpGet("{id:int}")]
     public async Task<ActionResult<MedicalRecordResponse>> GetById(int id, CancellationToken ct)
     {
-        var m = await db.MedicalRecords.AsNoTracking()
-            .FirstOrDefaultAsync(x => x.Id == id, ct);
+        var m = await db.MedicalRecords.AsNoTracking().FirstOrDefaultAsync(x => x.Id == id, ct);
         if (m is null) return NotFound();
 
         return Ok(new MedicalRecordResponse(
@@ -63,6 +54,7 @@ public class MedicalRecordsController(AppDbContext db) : ControllerBase
     }
 
     [HttpPost]
+    [Authorize(Roles = "Admin,Employee")]
     public async Task<ActionResult<MedicalRecordResponse>> Create(
         [FromBody] MedicalRecordRequest req, CancellationToken ct)
     {
@@ -91,16 +83,12 @@ public class MedicalRecordsController(AppDbContext db) : ControllerBase
     }
 
     [HttpPut("{id:int}")]
+    [Authorize(Roles = "Admin,Employee")]
     public async Task<ActionResult<MedicalRecordResponse>> Update(
         int id, [FromBody] MedicalRecordRequest req, CancellationToken ct)
     {
         var m = await db.MedicalRecords.FirstOrDefaultAsync(x => x.Id == id, ct);
         if (m is null) return NotFound();
-
-        if (!await db.Animals.AnyAsync(a => a.Id == req.AnimalId, ct))
-            return NotFound($"Животное с ID {req.AnimalId} не найдено");
-        if (!await db.Users.AnyAsync(u => u.Id == req.EmployeeId, ct))
-            return NotFound($"Сотрудник с ID {req.EmployeeId} не найден");
 
         m.ExamDate = req.ExamDate;
         m.Diagnosis = req.Diagnosis.Trim();
@@ -117,6 +105,7 @@ public class MedicalRecordsController(AppDbContext db) : ControllerBase
     }
 
     [HttpDelete("{id:int}")]
+    [Authorize(Roles = "Admin")]
     public async Task<IActionResult> Delete(int id, CancellationToken ct)
     {
         var m = await db.MedicalRecords.FindAsync([id], ct);

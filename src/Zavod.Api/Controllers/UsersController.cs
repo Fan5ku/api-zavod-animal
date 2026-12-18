@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Zavod.Api.Contracts;
@@ -8,6 +9,7 @@ namespace Zavod.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "Admin")]
 public class UsersController(AppDbContext db) : ControllerBase
 {
     [HttpGet]

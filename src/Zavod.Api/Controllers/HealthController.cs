@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Zavod.Api.Data;
 
@@ -5,6 +6,7 @@ namespace Zavod.Api.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[AllowAnonymous]
 public class HealthController(AppDbContext db) : ControllerBase
 {
     [HttpGet]
