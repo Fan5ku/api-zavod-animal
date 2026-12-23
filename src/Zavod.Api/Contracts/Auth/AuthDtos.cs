@@ -4,23 +4,16 @@ namespace Zavod.Api.Contracts.Auth;
 
 public class LoginRequest
 {
-    [Required(ErrorMessage = "Login обязателен")]
-    [StringLength(45, MinimumLength = 2)]
+    [Required, StringLength(45, MinimumLength = 2)]
     public string Login { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "Password обязателен")]
-    [StringLength(100, MinimumLength = 4)]
+    [Required, StringLength(100, MinimumLength = 4)]
     public string Password { get; set; } = string.Empty;
 }
 
-public record LoginResponse(
-    string AccessToken,
-    string TokenType,
-    int ExpiresIn,
-    string Role,
-    int UserId,
-    string Login,
-    string FullName);
+public record UserInfo(int Id, string Login, string FullName, string Role);
+
+public record LoginResponse(string Token, DateTime ExpiresAt, UserInfo User);
 
 public record MeResponse(
     int Id,

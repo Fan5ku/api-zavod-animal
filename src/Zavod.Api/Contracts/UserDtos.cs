@@ -10,7 +10,7 @@ public record UserResponse(
     string? Phone,
     DateTime CreatedAt,
     int RoleId,
-    string? RoleName);
+    string RoleName);
 
 public class UserCreateRequest
 {

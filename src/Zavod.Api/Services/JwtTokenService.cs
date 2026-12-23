@@ -23,7 +23,7 @@ public class JwtTokenService
             Environment.GetEnvironmentVariable("JWT_EXPIRES_MINUTES"), out var m) ? m : 60;
     }
 
-    public (string Token, int ExpiresInSeconds) Generate(User user)
+    public (string Token, DateTime ExpiresAt) Generate(User user)
     {
         var roleName = MapRoleToApi(user.Role?.RoleName, user.RoleId);
 
@@ -32,23 +32,21 @@ public class JwtTokenService
             new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
             new("userId", user.Id.ToString()),
             new("login", user.Login),
-            new(ClaimTypes.Name, user.Login),
-            new(ClaimTypes.NameIdentifier, user.Id.ToString()),
-            new(ClaimTypes.Role, roleName),
             new("role", roleName)
         };
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_secret));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+        var expiresAt = DateTime.UtcNow.AddMinutes(_expiresMinutes);
 
         var token = new JwtSecurityToken(
             issuer: _issuer,
             audience: _audience,
             claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(_expiresMinutes),
+            expires: expiresAt,
             signingCredentials: creds);
 
-        return (new JwtSecurityTokenHandler().WriteToken(token), _expiresMinutes * 60);
+        return (new JwtSecurityTokenHandler().WriteToken(token), expiresAt);
     }
 
     public static string MapRoleToApi(string? dbRoleName, int roleId)

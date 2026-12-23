@@ -23,7 +23,18 @@ var jwtAudience = Environment.GetEnvironmentVariable("JWT_AUDIENCE") ?? "zavod-c
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<AppDbContext>(opt => opt.UseMySQL(cs));
+
 builder.Services.AddSingleton<JwtTokenService>();
+builder.Services.AddScoped<AuthService>();
+builder.Services.AddScoped<RoleService>();
+builder.Services.AddScoped<UserService>();
+builder.Services.AddScoped<AnimalService>();
+builder.Services.AddScoped<MedicalRecordService>();
+builder.Services.AddScoped<CareRecordService>();
+builder.Services.AddScoped<AdoptionService>();
+builder.Services.AddScoped<EventService>();
+builder.Services.AddScoped<ReportService>();
+builder.Services.AddScoped<UserActionHistoryService>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -51,6 +62,7 @@ builder.Services.AddSwaggerGen(c =>
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(opt =>
     {
+        opt.MapInboundClaims = false;
         opt.TokenValidationParameters = new TokenValidationParameters
         {
             ValidateIssuer = true,
@@ -60,6 +72,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidIssuer = jwtIssuer,
             ValidAudience = jwtAudience,
             IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret)),
+            RoleClaimType = "role",
+            NameClaimType = "login",
             ClockSkew = TimeSpan.FromMinutes(1)
         };
     });
@@ -69,7 +83,9 @@ builder.Services.AddAuthorization();
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("VueClient", policy =>
-        policy.AllowAnyOrigin().AllowAnyHeader().AllowAnyMethod());
+        policy.WithOrigins("http://localhost:5173")
+              .WithHeaders("Content-Type", "Authorization")
+              .WithMethods("GET", "POST", "PUT", "DELETE"));
 });
 
 var app = builder.Build();
@@ -78,6 +94,19 @@ if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
+}
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    try
+    {
+        await DbInitializer.InitializeAsync(db);
+    }
+    catch
+    {
+        // Если БД временно недоступна — приложение всё равно стартует
+    }
 }
 
 app.UseCors("VueClient");

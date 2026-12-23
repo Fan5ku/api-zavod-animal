@@ -3,7 +3,7 @@ namespace Zavod.Api.Data.Entities;
 public class MedicalRecord
 {
     public int Id { get; set; }
-    public DateOnly ExamDate { get; set; }
+    public DateTime ExamDate { get; set; }
     public string Diagnosis { get; set; } = string.Empty;
     public string Treatment { get; set; } = string.Empty;
     public string? Vaccination { get; set; }

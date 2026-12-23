@@ -14,7 +14,8 @@ public class User
 
     public ICollection<MedicalRecord> MedicalRecords { get; set; } = new List<MedicalRecord>();
     public ICollection<CareRecord> CareRecords { get; set; } = new List<CareRecord>();
-    public ICollection<AdoptionApplication> AdoptionApplications { get; set; } = new List<AdoptionApplication>();
+    public ICollection<AdoptionApplication> EmployeeApplications { get; set; } = new List<AdoptionApplication>();
+    public ICollection<AdoptionApplication> VisitorApplications { get; set; } = new List<AdoptionApplication>();
     public ICollection<Event> Events { get; set; } = new List<Event>();
     public ICollection<UserActionHistory> ActionHistories { get; set; } = new List<UserActionHistory>();
 }
